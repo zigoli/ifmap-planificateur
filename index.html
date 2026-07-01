@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no"/>
+<meta name="theme-color" content="#1B2A4A"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<title>IFMAP — Planificateur</title>
+<link rel="manifest" href="manifest.json"/>
+<style>
+:root {
+  --navy: #1B2A4A;
+  --navy2: #243660;
+  --gold: #C9A227;
+  --gold2: #e0b92d;
+  --orange: #D9772E;
+  --orange2: #e88d47;
+  --bg: #F0F4F8;
+  --card: #ffffff;
+  --text: #1a1a2e;
+  --muted: #6b7280;
+  --border: #e2e8f0;
+  --green: #16a34a;
+  --red: #dc2626;
+  --r: 12px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ── NAV ─────────────────────────────────────────── */
+.topbar {
+  background: var(--navy);
+  color: #fff;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+}
+.topbar-brand { display: flex; align-items: center; gap: 10px; }
+.topbar-logo {
+  width: 36px; height: 36px;
+  background: var(--gold);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 900; font-size: 13px; color: var(--navy); letter-spacing: -0.5px;
+}
+.topbar h1 { font-size: 15px; font-weight: 700; line-height: 1.2; }
+.topbar .sub { font-size: 10px; opacity: 0.65; margin-top: 1px; }
+.topbar-date { font-size: 11px; opacity: 0.75; text-align: right; }
+
+.bottom-nav {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: var(--navy);
+  display: flex;
+  z-index: 100;
+  border-top: 2px solid var(--gold);
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+.nav-btn {
+  flex: 1; border: none; background: none; color: rgba(255,255,255,0.55);
+  padding: 8px 4px;
+  cursor: pointer; font-size: 10px; font-weight: 600;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  transition: color .15s;
+  text-transform: uppercase; letter-spacing: .3px;
+}
+.nav-btn svg { width: 20px; height: 20px; }
+.nav-btn.active { color: var(--gold); }
+
+/* ── CONTENT ─────────────────────────────────────── */
+.content {
+  flex: 1;
+  padding: 12px 12px calc(72px + env(safe-area-inset-bottom, 0));
+  overflow-y: auto;
+  max-width: 600px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.view { display: none; }
+.view.active { display: block; }
+
+/* ── CARDS ────────────────────────────────────────── */
+.card {
+  background: var(--card);
+  border-radius: var(--r);
+  padding: 14px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+}
+.card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 10px;
+}
+.card-title {
+  font-size: 13px; font-weight: 700; color: var(--navy);
+  display: flex; align-items: center; gap: 7px;
+}
+.card-title .dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  flex-shrink: 0;
+}
+.dot-ifmap { background: var(--navy); }
+.dot-equip { background: var(--orange); }
+.dot-dynace { background: var(--gold); }
+.dot-famille { background: var(--green); }
+.dot-ceb { background: #7c3aed; }
+
+/* ── SECTION TITLES ─────────────────────────────── */
+.section-title {
+  font-size: 11px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 1px; color: var(--muted);
+  margin: 16px 0 8px;
+}
+
+/* ── TODAY STRIP ─────────────────────────────────── */
+.today-strip {
+  background: linear-gradient(135deg, var(--navy), var(--navy2));
+  border-radius: var(--r);
+  padding: 14px;
+  color: white;
+  margin-bottom: 12px;
+}
+.today-strip .day-name { font-size: 18px; font-weight: 800; }
+.today-strip .date-full { font-size: 12px; opacity: .7; margin-top: 2px; }
+.today-strip .tagline {
+  margin-top: 10px; font-size: 12px; opacity: .85;
+  padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.15);
+  font-style: italic;
+}
+
+/* ── KPI GRID ─────────────────────────────────────── */
+.kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.kpi-card {
+  border-radius: 10px; padding: 12px 10px;
+  background: var(--card);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+  border-left: 3px solid transparent;
+}
+.kpi-card.navy { border-left-color: var(--navy); }
+.kpi-card.orange { border-left-color: var(--orange); }
+.kpi-card.gold { border-left-color: var(--gold); }
+.kpi-card.green { border-left-color: var(--green); }
+.kpi-label { font-size: 10px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
+.kpi-value { font-size: 18px; font-weight: 800; color: var(--navy); margin-top: 3px; line-height: 1; }
+.kpi-sub { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+/* ── TASK LIST ────────────────────────────────────── */
+.task-list { display: flex; flex-direction: column; gap: 6px; }
+.task-item {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 9px 10px;
+  background: var(--bg);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background .1s;
+}
+.task-item:active { background: #e5e9f0; }
+.task-check {
+  width: 18px; height: 18px; border-radius: 50%;
+  border: 2px solid var(--border);
+  flex-shrink: 0; margin-top: 1px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .15s;
+}
+.task-check.done { background: var(--green); border-color: var(--green); }
+.task-check.done::after { content: '✓'; color: white; font-size: 11px; font-weight: 700; }
+.task-text { font-size: 13px; line-height: 1.4; flex: 1; }
+.task-text.done { text-decoration: line-through; color: var(--muted); }
+.task-tag {
+  font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px;
+  padding: 2px 6px; border-radius: 100px; flex-shrink: 0; margin-top: 2px;
+}
+.tag-ifmap { background: #e0e8f5; color: var(--navy); }
+.tag-equip { background: #fce8da; color: #a0440c; }
+.tag-dynace { background: #fef3cd; color: #8a6b00; }
+.tag-famille { background: #dcfce7; color: #166534; }
+.tag-ceb { background: #ede9fe; color: #5b21b6; }
+
+/* ── PLANNING WEEK ────────────────────────────────── */
+.week-nav {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 10px;
+}
+.week-nav button {
+  background: var(--navy); color: white; border: none;
+  width: 32px; height: 32px; border-radius: 8px; cursor: pointer; font-size: 16px;
+  display: flex; align-items: center; justify-content: center;
+}
+.week-label { font-size: 13px; font-weight: 700; color: var(--navy); }
+.week-days { display: flex; gap: 6px; margin-bottom: 10px; overflow-x: auto; }
+.day-pill {
+  flex: 1; min-width: 40px; padding: 8px 4px;
+  border-radius: 10px; text-align: center; cursor: pointer;
+  border: 2px solid transparent; background: var(--card);
+  transition: all .15s; flex-shrink: 0;
+}
+.day-pill.today { background: var(--navy); color: white; }
+.day-pill.selected { border-color: var(--gold); }
+.day-pill .dn { font-size: 10px; font-weight: 700; text-transform: uppercase; }
+.day-pill .dd { font-size: 14px; font-weight: 800; }
+.day-schedule { display: flex; flex-direction: column; gap: 6px; }
+.slot {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 10px;
+  background: var(--card);
+  border-radius: 10px;
+  border-left: 3px solid var(--border);
+}
+.slot.protected { border-left-color: var(--green); background: #f0fdf4; }
+.slot.ifmap { border-left-color: var(--navy); }
+.slot.equip { border-left-color: var(--orange); }
+.slot.dynace { border-left-color: var(--gold); }
+.slot.ceb { border-left-color: #7c3aed; }
+.slot-time { font-size: 10px; color: var(--muted); font-weight: 700; min-width: 55px; margin-top: 2px; }
+.slot-body { flex: 1; }
+.slot-title { font-size: 13px; font-weight: 700; }
+.slot-desc { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+/* ── CALENDAR ─────────────────────────────────────── */
+.cal-nav {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 10px;
+}
+.cal-nav button {
+  background: var(--navy); color: white; border: none;
+  width: 32px; height: 32px; border-radius: 8px; cursor: pointer; font-size: 16px;
+}
+.cal-label { font-size: 15px; font-weight: 700; color: var(--navy); }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-dow {
+  text-align: center; font-size: 10px; font-weight: 700;
+  color: var(--muted); text-transform: uppercase; padding: 4px 0;
+}
+.cal-day {
+  aspect-ratio: 1; border-radius: 8px; background: var(--card);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  cursor: pointer; position: relative; font-size: 13px; font-weight: 600;
+  border: 2px solid transparent; transition: all .1s;
+}
+.cal-day:empty { background: none; cursor: default; }
+.cal-day.today { background: var(--navy); color: white; }
+.cal-day.selected { border-color: var(--gold); }
+.cal-day.has-events::after {
+  content: ''; position: absolute; bottom: 4px;
+  width: 4px; height: 4px; border-radius: 50%; background: var(--orange);
+}
+.cal-day.protected { background: #f0fdf4; color: var(--green); }
+.cal-events-panel { margin-top: 10px; }
+.event-add-row {
+  display: flex; gap: 8px; margin-bottom: 10px;
+}
+.event-add-row input {
+  flex: 1; border: 1.5px solid var(--border); border-radius: 8px;
+  padding: 8px 10px; font-size: 13px; outline: none;
+  font-family: inherit;
+}
+.event-add-row input:focus { border-color: var(--navy); }
+.cat-select {
+  border: 1.5px solid var(--border); border-radius: 8px;
+  padding: 8px; font-size: 12px; outline: none; font-family: inherit;
+  background: white; cursor: pointer;
+}
+.cat-select:focus { border-color: var(--navy); }
+
+/* ── INDICATEURS ──────────────────────────────────── */
+.indic-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 0; border-bottom: 1px solid var(--border);
+}
+.indic-row:last-child { border-bottom: none; }
+.indic-label { flex: 1; font-size: 12px; }
+.indic-val {
+  border: 1.5px solid var(--border); border-radius: 7px;
+  padding: 5px 8px; font-size: 13px; font-weight: 700; width: 90px;
+  text-align: right; outline: none; font-family: inherit;
+  background: var(--bg);
+}
+.indic-val:focus { border-color: var(--navy); background: white; }
+.indic-target { font-size: 10px; color: var(--muted); min-width: 50px; text-align: right; }
+
+/* ── PIPELINE ─────────────────────────────────────── */
+.deal-card {
+  background: var(--bg); border-radius: 9px; padding: 10px 12px;
+  margin-bottom: 8px; border-left: 3px solid var(--orange);
+}
+.deal-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.deal-client { font-size: 13px; font-weight: 700; }
+.deal-amount { font-size: 13px; font-weight: 800; color: var(--orange); }
+.deal-product { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.status-badge {
+  font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px;
+  padding: 3px 7px; border-radius: 100px;
+}
+.status-devis { background: #dbeafe; color: #1d4ed8; }
+.status-relance { background: #fef3c7; color: #92400e; }
+.status-commande { background: #dcfce7; color: #166534; }
+.status-livre { background: #f3e8ff; color: #6b21a8; }
+.status-paye { background: #d1fae5; color: #065f46; }
+.status-perdu { background: #fee2e2; color: #991b1b; }
+
+.form-modal-overlay {
+  display: none; position: fixed; inset: 0; z-index: 200;
+  background: rgba(0,0,0,0.45); align-items: flex-end; justify-content: center;
+}
+.form-modal-overlay.open { display: flex; }
+.form-modal {
+  background: white; border-radius: 20px 20px 0 0;
+  padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+  width: 100%; max-width: 600px;
+  animation: slideup .2s ease;
+}
+@keyframes slideup { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.modal-title { font-size: 15px; font-weight: 700; margin-bottom: 14px; color: var(--navy); }
+.form-field { margin-bottom: 12px; }
+.form-field label { display: block; font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: .4px; }
+.form-field input, .form-field select, .form-field textarea {
+  width: 100%; border: 1.5px solid var(--border); border-radius: 9px;
+  padding: 9px 12px; font-size: 13px; outline: none; font-family: inherit;
+}
+.form-field input:focus, .form-field select:focus, .form-field textarea:focus { border-color: var(--navy); }
+.form-field textarea { height: 60px; resize: none; }
+.modal-actions { display: flex; gap: 8px; margin-top: 4px; }
+.btn {
+  flex: 1; padding: 12px; border-radius: 10px; border: none; cursor: pointer;
+  font-size: 14px; font-weight: 700; font-family: inherit; transition: opacity .1s;
+}
+.btn:active { opacity: .8; }
+.btn-primary { background: var(--navy); color: white; }
+.btn-secondary { background: var(--bg); color: var(--muted); }
+.btn-danger { background: #fee2e2; color: var(--red); }
+.btn-small {
+  padding: 6px 12px; font-size: 11px; border-radius: 7px; border: none;
+  cursor: pointer; font-weight: 700; font-family: inherit;
+}
+
+/* ── FAB ──────────────────────────────────────────── */
+.fab {
+  position: fixed; right: 16px;
+  bottom: calc(72px + env(safe-area-inset-bottom, 0) + 12px);
+  width: 52px; height: 52px; border-radius: 50%;
+  background: var(--gold); color: var(--navy); border: none;
+  font-size: 26px; font-weight: 300; cursor: pointer; z-index: 90;
+  box-shadow: 0 4px 16px rgba(201,162,39,.45);
+  display: flex; align-items: center; justify-content: center;
+  transition: transform .1s;
+}
+.fab:active { transform: scale(0.93); }
+
+/* ── FAMILLE CHECK ────────────────────────────────── */
+.check-grid { display: flex; flex-direction: column; gap: 6px; }
+.check-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 9px 12px; background: var(--bg); border-radius: 9px;
+}
+.check-row .label { font-size: 13px; }
+.toggle {
+  width: 42px; height: 24px; border-radius: 100px; border: none; cursor: pointer;
+  position: relative; transition: background .2s;
+}
+.toggle.on { background: var(--green); }
+.toggle.off { background: var(--border); }
+.toggle::after {
+  content: ''; position: absolute; top: 3px; left: 3px;
+  width: 18px; height: 18px; border-radius: 50%; background: white;
+  transition: left .2s; box-shadow: 0 1px 3px rgba(0,0,0,.2);
+}
+.toggle.on::after { left: 21px; }
+
+/* ── TOAST ────────────────────────────────────────── */
+.toast {
+  position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
+  background: var(--navy); color: white; padding: 10px 20px; border-radius: 100px;
+  font-size: 13px; font-weight: 600; z-index: 300; opacity: 0;
+  transition: opacity .2s; pointer-events: none; white-space: nowrap;
+}
+.toast.show { opacity: 1; }
+
+.empty-state {
+  text-align: center; padding: 30px 16px; color: var(--muted);
+}
+.empty-state .icon { font-size: 36px; margin-bottom: 10px; }
+.empty-state p { font-size: 13px; line-height: 1.5; }
+
+.progress-bar { height: 6px; background: var(--border); border-radius: 100px; overflow: hidden; margin-top: 6px; }
+.progress-fill { height: 100%; border-radius: 100px; background: var(--gold); transition: width .3s; }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --border: #334155;
+  }
+  .today-strip { background: linear-gradient(135deg, #0f1f3d, #1e3a6e); }
+  .kpi-value { color: #e2e8f0; }
+  .task-item { background: #0f172a; }
+  .slot { background: var(--card); }
+  .cal-day { background: var(--card); }
+  .form-modal { background: #1e293b; }
+  .form-field input, .form-field select, .form-field textarea { background: #0f172a; color: #e2e8f0; border-color: #334155; }
+  .event-add-row input, .cat-select, .indic-val { background: #0f172a; color: #e2e8f0; border-color: #334155; }
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-brand">
+    <div class="topbar-logo">IF</div>
+    <div>
+      <div class="sub">Planificateur multi-activités</div>
+    </div>
+  </div>
+  <div class="topbar-date" id="topbarDate"></div>
+</div>
+
+<!-- VIEWS -->
+<div class="content">
+
+  <!-- ═══ VUE AUJOURD'HUI ═══ -->
+  <div class="view active" id="view-today">
+    <div class="today-strip">
+      <div class="day-name" id="todayDayName">Lundi</div>
+      <div class="date-full" id="todayDateFull">1er juillet 2026</div>
+      <div class="tagline" id="todayTagline">Chargement...</div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card navy">
+        <div class="kpi-label">Tâches du jour</div>
+        <div class="kpi-value" id="kpiTasksToday">0</div>
+        <div class="kpi-sub">à compléter</div>
+      </div>
+      <div class="kpi-card orange">
+        <div class="kpi-label">Devis en cours</div>
+        <div class="kpi-value" id="kpiDevis">0</div>
+        <div class="kpi-sub">équipements</div>
+      </div>
+      <div class="kpi-card gold">
+        <div class="kpi-label">Tâches faites</div>
+        <div class="kpi-value" id="kpiDone">0</div>
+        <div class="kpi-sub">aujourd'hui</div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-label">Famille</div>
+        <div class="kpi-value" id="kpiFamille">✓</div>
+        <div class="kpi-sub">soir protégé</div>
+      </div>
+    </div>
+
+    <p class="section-title">Tâches du jour</p>
+    <div class="task-list" id="todayTaskList">
+      <div class="empty-state"><div class="icon">☀️</div><p>Aucune tâche pour aujourd'hui.<br>Appuyez sur + pour en ajouter.</p></div>
+    </div>
+
+    <p class="section-title">Programme du jour (planning type)</p>
+    <div id="todaySchedule" class="day-schedule"></div>
+  </div>
+
+  <!-- ═══ VUE SEMAINE ═══ -->
+  <div class="view" id="view-week">
+    <div class="week-nav">
+      <button onclick="shiftWeek(-1)">‹</button>
+      <span class="week-label" id="weekLabel"></span>
+      <button onclick="shiftWeek(1)">›</button>
+    </div>
+    <div class="week-days" id="weekDays"></div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title" id="weekDayTitle">Planning</div>
+        <button class="btn-small btn-primary" onclick="openTaskModal(null, selectedWeekDay)">+ Tâche</button>
+      </div>
+      <div id="weekDayTaskList" class="task-list"></div>
+    </div>
+    <p class="section-title">Créneau type</p>
+    <div id="weekScheduleSlots" class="day-schedule"></div>
+  </div>
+
+  <!-- ═══ VUE MOIS ═══ -->
+  <div class="view" id="view-month">
+    <div class="cal-nav">
+      <button onclick="shiftMonth(-1)">‹</button>
+      <span class="cal-label" id="calLabel"></span>
+      <button onclick="shiftMonth(1)">›</button>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="cal-events-panel">
+      <div class="card-header" style="margin-top:10px">
+        <p class="section-title" style="margin:0" id="calDayTitle">Sélectionnez un jour</p>
+        <button class="btn-small btn-primary" onclick="openEventModal()">+ Événement</button>
+      </div>
+      <div id="calEventList"></div>
+    </div>
+  </div>
+
+  <!-- ═══ VUE ACTIVITÉS ═══ -->
+  <div class="view" id="view-activites">
+
+    <!-- IFMAP -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><div class="dot dot-ifmap"></div>IFMAP</div>
+        <span style="font-size:10px;color:var(--muted)">Ce mois</span>
+      </div>
+      <div id="ifmapIndicators" class="indic-row" style="display:flex;flex-direction:column;gap:0"></div>
+      <div class="progress-bar" style="margin-top:10px">
+        <div class="progress-fill" id="ifmapProgress" style="width:0%"></div>
+      </div>
+      <div style="font-size:10px;color:var(--muted);margin-top:4px" id="ifmapProgressLabel"></div>
+    </div>
+
+    <!-- EQUIPEMENTS -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><div class="dot dot-equip"></div>Équipements</div>
+        <button class="btn-small btn-primary" onclick="openDealModal()">+ Devis</button>
+      </div>
+      <div id="dealList"></div>
+    </div>
+
+    <!-- DYNACE -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><div class="dot dot-dynace"></div>Dynace Global</div>
+        <span style="font-size:10px;color:var(--muted)">Ce mois</span>
+      </div>
+      <div id="dynaceIndicators" style="display:flex;flex-direction:column;gap:0"></div>
+    </div>
+
+    <!-- FAMILLE & CEB -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><div class="dot dot-famille"></div>Famille & CEB</div>
+        <span style="font-size:10px;color:var(--muted)" id="familleWeekLabel"></span>
+      </div>
+      <div class="check-grid" id="familleChecks"></div>
+    </div>
+
+  </div>
+
+</div><!-- /content -->
+
+<!-- FAB -->
+<button class="fab" id="fabBtn" onclick="onFabClick()">+</button>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" onclick="navigate('today')" id="nav-today">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>
+    Aujourd'hui
+  </button>
+  <button class="nav-btn" onclick="navigate('week')" id="nav-week">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    Semaine
+  </button>
+  <button class="nav-btn" onclick="navigate('month')" id="nav-month">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="3" y1="15" x2="21" y2="15"/></svg>
+    Mois
+  </button>
+  <button class="nav-btn" onclick="navigate('activites')" id="nav-activites">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/></svg>
+    Activités
+  </button>
+</nav>
+
+<!-- MODALS -->
+
+<!-- Tâche modal -->
+<div class="form-modal-overlay" id="taskModal">
+  <div class="form-modal">
+    <div class="modal-title" id="taskModalTitle">Nouvelle tâche</div>
+    <div class="form-field">
+      <label>Tâche</label>
+      <input type="text" id="taskText" placeholder="Description de la tâche…"/>
+    </div>
+    <div class="form-field">
+      <label>Date</label>
+      <input type="date" id="taskDate"/>
+    </div>
+    <div class="form-field">
+      <label>Activité</label>
+      <select id="taskCat">
+        <option value="ifmap">IFMAP</option>
+        <option value="equip">Équipements</option>
+        <option value="dynace">Dynace Global</option>
+        <option value="famille">Famille</option>
+        <option value="ceb">CEB</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('taskModal')">Annuler</button>
+      <button class="btn btn-danger" id="taskDeleteBtn" onclick="deleteCurrentTask()" style="display:none">Supprimer</button>
+      <button class="btn btn-primary" onclick="saveTask()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Deal modal -->
+<div class="form-modal-overlay" id="dealModal">
+  <div class="form-modal">
+    <div class="modal-title">Devis / Commande</div>
+    <div class="form-field"><label>Client / Partenaire</label><input type="text" id="dealClient" placeholder="Oryx, SOMAYAF…"/></div>
+    <div class="form-field"><label>Produit</label><input type="text" id="dealProduct" placeholder="Pompe, pistolet, pâte à jauge…"/></div>
+    <div class="form-field"><label>Montant (FCFA)</label><input type="number" id="dealAmount" placeholder="0"/></div>
+    <div class="form-field">
+      <label>Statut</label>
+      <select id="dealStatus">
+        <option value="devis">Devis envoyé</option>
+        <option value="relance">Relance</option>
+        <option value="commande">Commandé</option>
+        <option value="livre">Livré</option>
+        <option value="paye">Payé</option>
+        <option value="perdu">Perdu</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('dealModal')">Annuler</button>
+      <button class="btn btn-danger" id="dealDeleteBtn" onclick="deleteCurrentDeal()" style="display:none">Supprimer</button>
+      <button class="btn btn-primary" onclick="saveDeal()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Event modal -->
+<div class="form-modal-overlay" id="eventModal">
+  <div class="form-modal">
+    <div class="modal-title">Événement</div>
+    <div class="form-field"><label>Titre</label><input type="text" id="eventTitle" placeholder="Réunion, RDV, formation…"/></div>
+    <div class="form-field">
+      <label>Catégorie</label>
+      <select id="eventCat">
+        <option value="ifmap">IFMAP</option>
+        <option value="equip">Équipements</option>
+        <option value="dynace">Dynace Global</option>
+        <option value="famille">Famille</option>
+        <option value="ceb">CEB</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('eventModal')">Annuler</button>
+      <button class="btn btn-primary" onclick="saveEvent()">Ajouter</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════
+// DATA LAYER — localStorage
+// ══════════════════════════════════════════════
+const LS = {
+  get: k => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch { return []; } },
+  getObj: k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } },
+  set: (k, v) => localStorage.setItem(k, JSON.stringify(v))
+};
+
+let tasks = LS.get('tasks');
+let deals = LS.get('deals');
+let events = LS.get('events');
+let ifmapKPI = LS.getObj('ifmapKPI');
+let dynaceKPI = LS.getObj('dynaceKPI');
+let familleKPI = LS.getObj('familleKPI');
+
+function save() {
+  LS.set('tasks', tasks);
+  LS.set('deals', deals);
+  LS.set('events', events);
+  LS.set('ifmapKPI', ifmapKPI);
+  LS.set('dynaceKPI', dynaceKPI);
+  LS.set('familleKPI', familleKPI);
+}
+
+// ══════════════════════════════════════════════
+// DATE HELPERS
+// ══════════════════════════════════════════════
+const DAYS_FR = ['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
+const DAYS_SHORT = ['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
+const MONTHS_FR = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+
+function toISO(d) { return d.toISOString().split('T')[0]; }
+function today() { return toISO(new Date()); }
+function parseDate(s) { const [y,m,d] = s.split('-'); return new Date(y, m-1, d); }
+
+function formatDateFr(s) {
+  const d = parseDate(s);
+  return `${d.getDate()} ${MONTHS_FR[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+function getWeekDates(anchor) {
+  const d = new Date(anchor); const dow = d.getDay();
+  const mon = new Date(d); mon.setDate(d.getDate() - (dow === 0 ? 6 : dow - 1));
+  return Array.from({length:7}, (_,i) => { const dd = new Date(mon); dd.setDate(mon.getDate()+i); return toISO(dd); });
+}
+
+// ══════════════════════════════════════════════
+// PLANNING TYPE PAR JOUR
+// ══════════════════════════════════════════════
+const SCHEDULE = {
+  1: [
+    {time:'08h–12h', title:'IFMAP — Pilotage', desc:'Équipe, suivi AEJ, administratif', cls:'ifmap'},
+    {time:'14h–17h', title:'IFMAP — Partenaires', desc:'Réunions, dossiers, relances', cls:'ifmap'},
+    {time:'18h–', title:'Famille', desc:'Soir tranquille avec la famille', cls:'protected'},
+  ],
+  2: [
+    {time:'08h–12h', title:'IFMAP — Pédagogie', desc:'Dossiers FDFP, suivi stagiaires', cls:'ifmap'},
+    {time:'14h–17h', title:'Équipements', desc:'Devis, suivi clients, commandes', cls:'equip'},
+    {time:'19h–20h30', title:'Dynace Global', desc:'Prospection réseau, suivi filleuls', cls:'dynace'},
+  ],
+  3: [
+    {time:'08h–13h', title:'Équipements — Terrain', desc:'Visites stations partenaires', cls:'equip'},
+    {time:'14h–17h', title:'Équipements — Admin', desc:'Fournisseurs, commandes, facturation', cls:'equip'},
+    {time:'18h–', title:'Famille (soir protégé)', desc:'Aucune sollicitation professionnelle', cls:'protected'},
+  ],
+  4: [
+    {time:'08h–12h', title:'IFMAP — Pilotage', desc:'Partenaires AEJ, prospection B2B', cls:'ifmap'},
+    {time:'14h–17h', title:'IFMAP — Reporting', desc:'Tableaux de bord, communication', cls:'ifmap'},
+    {time:'19h–20h30', title:'Dynace Global', desc:'Formation réseau, recrutement', cls:'dynace'},
+  ],
+  5: [
+    {time:'08h–12h', title:'IFMAP — Bilan semaine', desc:'Point équipe, clôture hebdo', cls:'ifmap'},
+    {time:'14h–17h', title:'Équipements — Relances', desc:'Devis en attente, facturation', cls:'equip'},
+    {time:'17h–17h15', title:'Clôture financière', desc:'Mise à jour rapide du tableau de bord', cls:'ifmap'},
+  ],
+  6: [
+    {time:'08h–10h', title:'Dynace Global', desc:'Prospection réseau, session recrutement', cls:'dynace'},
+    {time:'10h–', title:'Famille / Personnel', desc:'Temps libre, activités perso', cls:'protected'},
+    {time:'Selon CEB', title:'CEB', desc:'Réunion, secrétariat, sécurité si planifié', cls:'ceb'},
+  ],
+  0: [
+    {time:'Matin', title:'Culte & CEB', desc:'Messe, responsabilités à la communauté', cls:'ceb'},
+    {time:'Après-midi & soir', title:'Famille — Jour protégé', desc:'Aucune activité business aujourd\'hui', cls:'protected'},
+  ],
+};
+
+const TAGLINES = {
+  0: 'Dimanche — jour de famille et de communauté 🙏',
+  1: 'Lundi — cap sur IFMAP et le pilotage stratégique 🎯',
+  2: 'Mardi — pédagogie le matin, équipements l\'après-midi 📋',
+  3: 'Mercredi — journée terrain équipements 🔧',
+  4: 'Jeudi — pilotage IFMAP et réseau Dynace 🌐',
+  5: 'Vendredi — bilan et relances commerciales 📊',
+  6: 'Samedi — Dynace, famille et CEB si planifié ⚽',
+};
+
+// ══════════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════════
+let currentView = 'today';
+function navigate(view) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('view-' + view).classList.add('active');
+  document.getElementById('nav-' + view).classList.add('active');
+  currentView = view;
+  if (view === 'today') renderToday();
+  if (view === 'week') renderWeek();
+  if (view === 'month') renderMonth();
+  if (view === 'activites') renderActivites();
+}
+
+// ══════════════════════════════════════════════
+// TODAY VIEW
+// ══════════════════════════════════════════════
+function renderToday() {
+  const t = today();
+  const d = parseDate(t);
+  const dow = d.getDay();
+  document.getElementById('todayDayName').textContent = DAYS_FR[dow];
+  document.getElementById('todayDateFull').textContent = formatDateFr(t);
+  document.getElementById('todayTagline').textContent = TAGLINES[dow];
+  document.getElementById('topbarDate').innerHTML = DAYS_SHORT[dow] + '<br>' + d.getDate();
+
+  // Tasks
+  const todayTasks = tasks.filter(t2 => t2.date === t);
+  const doneTasks = todayTasks.filter(t2 => t2.done);
+  document.getElementById('kpiTasksToday').textContent = todayTasks.length - doneTasks.length;
+  document.getElementById('kpiDone').textContent = doneTasks.length;
+  document.getElementById('kpiDevis').textContent = deals.filter(d => d.status === 'devis' || d.status === 'relance').length;
+
+  const familleToday = dow === 0 || dow === 3;
+  document.getElementById('kpiFamille').textContent = familleToday ? '✓' : '—';
+
+  const list = document.getElementById('todayTaskList');
+  if (todayTasks.length === 0) {
+    list.innerHTML = '<div class="empty-state"><div class="icon">☀️</div><p>Aucune tâche pour aujourd\'hui.<br>Appuyez sur + pour en ajouter.</p></div>';
+  } else {
+    list.innerHTML = '';
+    todayTasks.forEach((task, i) => {
+      const idx = tasks.indexOf(task);
+      list.appendChild(makeTaskEl(task, idx));
+    });
+  }
+
+  // Schedule
+  const slots = SCHEDULE[dow] || [];
+  const sched = document.getElementById('todaySchedule');
+  sched.innerHTML = '';
+  slots.forEach(s => sched.appendChild(makeSlotEl(s)));
+}
+
+function makeSlotEl(s) {
+  const el = document.createElement('div');
+  el.className = `slot ${s.cls}`;
+  el.innerHTML = `<div class="slot-time">${s.time}</div><div class="slot-body"><div class="slot-title">${s.title}</div><div class="slot-desc">${s.desc}</div></div>`;
+  return el;
+}
+
+function makeTaskEl(task, idx) {
+  const el = document.createElement('div');
+  el.className = 'task-item';
+  el.innerHTML = `
+    <div class="task-check ${task.done ? 'done' : ''}" onclick="toggleTask(${idx}, event)"></div>
+    <div class="task-text ${task.done ? 'done' : ''}">${task.text}</div>
+    <span class="task-tag tag-${task.cat}">${task.cat === 'ifmap' ? 'IFMAP' : task.cat === 'equip' ? 'Équip.' : task.cat === 'dynace' ? 'Dynace' : task.cat === 'famille' ? 'Famille' : 'CEB'}</span>
+  `;
+  el.querySelector('.task-text').addEventListener('click', () => openTaskModal(idx));
+  return el;
+}
+
+function toggleTask(idx, e) {
+  e.stopPropagation();
+  tasks[idx].done = !tasks[idx].done;
+  save();
+  if (currentView === 'today') renderToday();
+  if (currentView === 'week') renderWeek();
+  showToast(tasks[idx].done ? 'Tâche complétée ✓' : 'Tâche réouverte');
+}
+
+// ══════════════════════════════════════════════
+// WEEK VIEW
+// ══════════════════════════════════════════════
+let weekAnchor = today();
+let selectedWeekDay = today();
+
+function renderWeek() {
+  const dates = getWeekDates(weekAnchor);
+  const d0 = parseDate(dates[0]), d6 = parseDate(dates[6]);
+  document.getElementById('weekLabel').textContent =
+    `${d0.getDate()} ${MONTHS_FR[d0.getMonth()].slice(0,3)} – ${d6.getDate()} ${MONTHS_FR[d6.getMonth()].slice(0,3)} ${d6.getFullYear()}`;
+
+  const container = document.getElementById('weekDays');
+  container.innerHTML = '';
+  dates.forEach(dateStr => {
+    const d = parseDate(dateStr);
+    const pill = document.createElement('div');
+    pill.className = 'day-pill' + (dateStr === today() ? ' today' : '') + (dateStr === selectedWeekDay ? ' selected' : '');
+    pill.innerHTML = `<div class="dn">${DAYS_SHORT[d.getDay()]}</div><div class="dd">${d.getDate()}</div>`;
+    pill.onclick = () => { selectedWeekDay = dateStr; renderWeek(); };
+    container.appendChild(pill);
+  });
+
+  // Tasks for selected day
+  const d = parseDate(selectedWeekDay);
+  document.getElementById('weekDayTitle').textContent = DAYS_FR[d.getDay()] + ' ' + d.getDate();
+  const dayTasks = tasks.filter(t => t.date === selectedWeekDay);
+  const tl = document.getElementById('weekDayTaskList');
+  if (dayTasks.length === 0) {
+    tl.innerHTML = '<div class="empty-state" style="padding:16px 0"><div class="icon">📝</div><p>Aucune tâche ce jour.</p></div>';
+  } else {
+    tl.innerHTML = '';
+    dayTasks.forEach(task => {
+      const idx = tasks.indexOf(task);
+      tl.appendChild(makeTaskEl(task, idx));
+    });
+  }
+
+  // Schedule slots
+  const dow = d.getDay();
+  const slots = SCHEDULE[dow] || [];
+  const sched = document.getElementById('weekScheduleSlots');
+  sched.innerHTML = '';
+  slots.forEach(s => sched.appendChild(makeSlotEl(s)));
+}
+
+function shiftWeek(dir) { const d = parseDate(weekAnchor); d.setDate(d.getDate() + dir*7); weekAnchor = toISO(d); renderWeek(); }
+
+// ══════════════════════════════════════════════
+// MONTH VIEW
+// ══════════════════════════════════════════════
+let calYear = new Date().getFullYear(), calMonth = new Date().getMonth();
+let selectedCalDay = today();
+
+function renderMonth() {
+  document.getElementById('calLabel').textContent = MONTHS_FR[calMonth] + ' ' + calYear;
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML = '';
+  ['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].forEach(d => {
+    const el = document.createElement('div'); el.className='cal-dow'; el.textContent=d; grid.appendChild(el);
+  });
+  const first = new Date(calYear, calMonth, 1).getDay();
+  const startOffset = first === 0 ? 6 : first - 1;
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  for (let i = 0; i < startOffset; i++) { const el = document.createElement('div'); grid.appendChild(el); }
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const d = new Date(calYear, calMonth, day);
+    const dow = d.getDay();
+    const isProtected = dow === 0 || dow === 3;
+    const hasTask = tasks.some(t => t.date === dateStr);
+    const hasEvent = events.some(e => e.date === dateStr);
+    const el = document.createElement('div');
+    el.className = 'cal-day' + (dateStr === today() ? ' today' : '') + (dateStr === selectedCalDay ? ' selected' : '') + (isProtected && dateStr !== today() ? ' protected' : '') + ((hasTask || hasEvent) ? ' has-events' : '');
+    el.textContent = day;
+    el.onclick = () => { selectedCalDay = dateStr; renderMonth(); };
+    grid.appendChild(el);
+  }
+  renderCalDay();
+}
+
+function renderCalDay() {
+  document.getElementById('calDayTitle').textContent = formatDateFr(selectedCalDay);
+  const list = document.getElementById('calEventList');
+  list.innerHTML = '';
+  const dayEvents = events.filter(e => e.date === selectedCalDay);
+  const dayTasks = tasks.filter(t => t.date === selectedCalDay);
+  if (!dayEvents.length && !dayTasks.length) {
+    list.innerHTML = '<div class="empty-state" style="padding:12px 0"><div class="icon">📅</div><p>Aucun événement ni tâche ce jour.</p></div>';
+    return;
+  }
+  dayEvents.forEach((ev, i) => {
+    const el = document.createElement('div');
+    el.className = `deal-card`; el.style.borderLeftColor = catColor(ev.cat);
+    el.innerHTML = `<div class="deal-top"><span class="deal-client">${ev.title}</span><span class="task-tag tag-${ev.cat}">${ev.cat.toUpperCase()}</span></div>`;
+    el.addEventListener('click', () => {
+      if (confirm('Supprimer cet événement ?')) { events.splice(events.indexOf(ev),1); save(); renderCalDay(); }
+    });
+    list.appendChild(el);
+  });
+  dayTasks.forEach(task => {
+    const idx = tasks.indexOf(task);
+    list.appendChild(makeTaskEl(task, idx));
+  });
+}
+
+function catColor(cat) {
+  return {ifmap:'#1B2A4A', equip:'#D9772E', dynace:'#C9A227', famille:'#16a34a', ceb:'#7c3aed'}[cat] || '#ccc';
+}
+
+function shiftMonth(dir) { calMonth += dir; if(calMonth>11){calMonth=0;calYear++;} if(calMonth<0){calMonth=11;calYear--;} renderMonth(); }
+
+// ══════════════════════════════════════════════
+// ACTIVITÉS VIEW
+// ══════════════════════════════════════════════
+const IFMAP_INDICS = [
+  {key:'stagiaires_pomp', label:'Stagiaires pompiste', target:75, unit:''},
+  {key:'stagiaires_caiss', label:'Stagiaires caissier/rayonniste', target:75, unit:''},
+  {key:'taux_placement', label:'Taux de placement en stage (%)', target:80, unit:'%'},
+  {key:'partenariats', label:'Nouveaux partenariats B2B (trimestre)', target:3, unit:''},
+  {key:'tresorerie', label:'Trésorerie disponible (FCFA)', target:0, unit:'FCFA'},
+];
+const DYNACE_INDICS = [
+  {key:'heures', label:'Heures investies cette semaine', target:7, unit:'h'},
+  {key:'contacts', label:'Nouveaux contacts présentés', target:10, unit:''},
+  {key:'ventes', label:'Ventes réalisées (FCFA)', target:0, unit:'FCFA'},
+  {key:'filleuls', label:'Filleuls actifs', target:5, unit:''},
+];
+const FAMILLE_CHECKS = [
+  {key:'dimanche', label:'Dimanche 100% protégé'},
+  {key:'soir', label:'Soir familial fixe respecté (mercredi)'},
+  {key:'reunion_ceb', label:'Réunion CEB tenue'},
+  {key:'cr_ceb', label:'Compte-rendu CEB rédigé'},
+  {key:'securite_ceb', label:'Service de sécurité CEB assuré'},
+];
+
+function renderActivites() {
+  // IFMAP
+  const ifmapDiv = document.getElementById('ifmapIndicators');
+  ifmapDiv.innerHTML = '';
+  IFMAP_INDICS.forEach(ind => {
+    const val = ifmapKPI[ind.key] ?? '';
+    const row = document.createElement('div'); row.className = 'indic-row';
+    row.innerHTML = `<div class="indic-label">${ind.label}</div><input class="indic-val" type="number" value="${val}" placeholder="0" data-key="${ind.key}" data-type="ifmap"/><div class="indic-target">${ind.target ? 'Cible: '+ind.target : ''}</div>`;
+    ifmapDiv.appendChild(row);
+  });
+  document.querySelectorAll('.indic-val').forEach(inp => inp.addEventListener('change', e => {
+    const k = e.target.dataset.key, t = e.target.dataset.type;
+    if (t === 'ifmap') { ifmapKPI[k] = parseFloat(e.target.value)||0; }
+    if (t === 'dynace') { dynaceKPI[k] = parseFloat(e.target.value)||0; }
+    save(); updateIfmapProgress();
+  }));
+  updateIfmapProgress();
+
+  // DEALS
+  renderDeals();
+
+  // DYNACE
+  const dynDiv = document.getElementById('dynaceIndicators');
+  dynDiv.innerHTML = '';
+  DYNACE_INDICS.forEach(ind => {
+    const val = dynaceKPI[ind.key] ?? '';
+    const row = document.createElement('div'); row.className = 'indic-row';
+    row.innerHTML = `<div class="indic-label">${ind.label}</div><input class="indic-val" type="number" value="${val}" placeholder="0" data-key="${ind.key}" data-type="dynace"/><div class="indic-target">${ind.target ? 'Cible: '+ind.target+ind.unit : ''}</div>`;
+    dynDiv.appendChild(row);
+  });
+  document.querySelectorAll('[data-type=dynace]').forEach(inp => inp.addEventListener('change', e => {
+    dynaceKPI[e.target.dataset.key] = parseFloat(e.target.value)||0; save();
+  }));
+
+  // FAMILLE
+  const d = new Date(); const weekStart = getWeekDates(today())[0];
+  document.getElementById('familleWeekLabel').textContent = 'Sem. du ' + formatDateFr(weekStart).split(' ').slice(0,2).join(' ');
+  const fDiv = document.getElementById('familleChecks');
+  fDiv.innerHTML = '';
+  const weekKey = 'w_' + weekStart;
+  const weekData = familleKPI[weekKey] || {};
+  FAMILLE_CHECKS.forEach(chk => {
+    const on = weekData[chk.key] || false;
+    const row = document.createElement('div'); row.className = 'check-row';
+    row.innerHTML = `<span class="label">${chk.label}</span><button class="toggle ${on ? 'on' : 'off'}" data-key="${chk.key}" data-week="${weekKey}"></button>`;
+    row.querySelector('.toggle').addEventListener('click', e => {
+      if (!familleKPI[weekKey]) familleKPI[weekKey] = {};
+      familleKPI[weekKey][chk.key] = !familleKPI[weekKey][chk.key];
+      save(); renderActivites();
+    });
+    fDiv.appendChild(row);
+  });
+}
+
+function updateIfmapProgress() {
+  const done = IFMAP_INDICS.filter(i => i.target && (ifmapKPI[i.key]||0) >= i.target).length;
+  const pct = Math.round(done / IFMAP_INDICS.filter(i=>i.target).length * 100);
+  document.getElementById('ifmapProgress').style.width = pct + '%';
+  document.getElementById('ifmapProgressLabel').textContent = `${done}/${IFMAP_INDICS.filter(i=>i.target).length} indicateurs atteints`;
+}
+
+function renderDeals() {
+  const list = document.getElementById('dealList');
+  if (!deals.length) { list.innerHTML = '<div class="empty-state" style="padding:12px 0"><div class="icon">📦</div><p>Aucun devis pour l\'instant.<br>Appuyez sur + Devis.</p></div>'; return; }
+  list.innerHTML = '';
+  deals.forEach((deal, i) => {
+    const el = document.createElement('div'); el.className='deal-card';
+    el.innerHTML = `<div class="deal-top"><div><div class="deal-client">${deal.client}</div><div class="deal-product">${deal.product}</div></div><div style="text-align:right"><div class="deal-amount">${Number(deal.amount).toLocaleString('fr-CI')} FCFA</div><span class="status-badge status-${deal.status}">${statusLabel(deal.status)}</span></div></div>`;
+    el.addEventListener('click', () => openDealModal(i));
+    list.appendChild(el);
+  });
+}
+
+function statusLabel(s) {
+  return {devis:'Devis envoyé',relance:'Relance',commande:'Commandé',livre:'Livré',paye:'Payé',perdu:'Perdu'}[s]||s;
+}
+
+// ══════════════════════════════════════════════
+// MODALS
+// ══════════════════════════════════════════════
+let editingTaskIdx = null, editingDealIdx = null;
+
+function onFabClick() {
+  if (currentView === 'today' || currentView === 'week') openTaskModal(null, currentView === 'week' ? selectedWeekDay : today());
+  if (currentView === 'month') openEventModal();
+  if (currentView === 'activites') openDealModal();
+}
+
+function openTaskModal(idx, date) {
+  editingTaskIdx = idx;
+  document.getElementById('taskModalTitle').textContent = idx !== null ? 'Modifier la tâche' : 'Nouvelle tâche';
+  document.getElementById('taskDeleteBtn').style.display = idx !== null ? 'block' : 'none';
+  if (idx !== null) {
+    const t = tasks[idx];
+    document.getElementById('taskText').value = t.text;
+    document.getElementById('taskDate').value = t.date;
+    document.getElementById('taskCat').value = t.cat;
+  } else {
+    document.getElementById('taskText').value = '';
+    document.getElementById('taskDate').value = date || today();
+    document.getElementById('taskCat').value = 'ifmap';
+  }
+  document.getElementById('taskModal').classList.add('open');
+  document.getElementById('taskText').focus();
+}
+
+function saveTask() {
+  const text = document.getElementById('taskText').value.trim();
+  if (!text) { showToast('Entrez un texte'); return; }
+  const task = { text, date: document.getElementById('taskDate').value, cat: document.getElementById('taskCat').value, done: false };
+  if (editingTaskIdx !== null) { task.done = tasks[editingTaskIdx].done; tasks[editingTaskIdx] = task; }
+  else tasks.push(task);
+  save(); closeModal('taskModal'); showToast('Tâche enregistrée ✓');
+  if (currentView === 'today') renderToday();
+  if (currentView === 'week') renderWeek();
+  if (currentView === 'month') renderCalDay();
+}
+
+function deleteCurrentTask() {
+  if (editingTaskIdx !== null) { tasks.splice(editingTaskIdx, 1); save(); closeModal('taskModal'); showToast('Tâche supprimée'); renderToday(); if(currentView==='week') renderWeek(); }
+}
+
+function openDealModal(idx) {
+  editingDealIdx = idx !== undefined ? idx : null;
+  document.getElementById('dealDeleteBtn').style.display = idx !== undefined ? 'block' : 'none';
+  if (idx !== undefined) {
+    const d = deals[idx];
+    document.getElementById('dealClient').value = d.client;
+    document.getElementById('dealProduct').value = d.product;
+    document.getElementById('dealAmount').value = d.amount;
+    document.getElementById('dealStatus').value = d.status;
+  } else {
+    document.getElementById('dealClient').value = '';
+    document.getElementById('dealProduct').value = '';
+    document.getElementById('dealAmount').value = '';
+    document.getElementById('dealStatus').value = 'devis';
+  }
+  document.getElementById('dealModal').classList.add('open');
+}
+
+function saveDeal() {
+  const client = document.getElementById('dealClient').value.trim();
+  if (!client) { showToast('Entrez un client'); return; }
+  const deal = { client, product: document.getElementById('dealProduct').value, amount: document.getElementById('dealAmount').value || 0, status: document.getElementById('dealStatus').value };
+  if (editingDealIdx !== null) deals[editingDealIdx] = deal; else deals.push(deal);
+  save(); closeModal('dealModal'); showToast('Devis enregistré ✓'); renderDeals();
+}
+
+function deleteCurrentDeal() {
+  if (editingDealIdx !== null) { deals.splice(editingDealIdx, 1); save(); closeModal('dealModal'); showToast('Supprimé'); renderDeals(); }
+}
+
+function openEventModal() {
+  document.getElementById('eventTitle').value = '';
+  document.getElementById('eventCat').value = 'ifmap';
+  document.getElementById('eventModal').classList.add('open');
+}
+
+function saveEvent() {
+  const title = document.getElementById('eventTitle').value.trim();
+  if (!title) { showToast('Entrez un titre'); return; }
+  events.push({ title, date: selectedCalDay, cat: document.getElementById('eventCat').value });
+  save(); closeModal('eventModal'); showToast('Événement ajouté ✓'); renderCalDay(); renderMonth();
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+document.querySelectorAll('.form-modal-overlay').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); }));
+
+// ══════════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════════
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ══════════════════════════════════════════════
+// SERVICE WORKER
+// ══════════════════════════════════════════════
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+// ══════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════
+renderToday();
+</script>
+</body>
+</html>
